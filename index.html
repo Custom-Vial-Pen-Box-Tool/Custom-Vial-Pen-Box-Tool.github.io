@@ -122,13 +122,21 @@ pre { background: var(--paper); border: 1px solid var(--rule); border-radius: 4p
 .modeseg button { min-height: 52px; }
 .fitrow { display: flex; gap: 14px; flex-wrap: wrap; align-items: end; }
 .fitrow label { font-size: 13px; color: var(--muted); display: grid; gap: 3px; }
+.hint { font-size: 12px; color: var(--muted); margin: 0; font-weight: 400; }
+.pendetail { display: grid; gap: 10px; transition: opacity .15s; }
+.pendetail.off { opacity: .55; }
+.optlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
+.optlist li { padding: 2px 0 2px 10px; border-left: 3px solid var(--rule); }
+.optlist li.on { border-left-color: var(--accent); color: var(--ink); }
+.optlist b { color: var(--ink); font-weight: 600; }
+#extrawrap, #stagwrap { display: grid; gap: 4px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 
 <div class="wrap">
   <header>
     <h1>Vial Box Sizer</h1>
-    <p>Pick your box, then add the vials you want to store. The page lays out an insert that drops into the box, either sizing a new box around your vials or filling a box you already have. The numbers follow the same rules as the insert generator file, so you get the same insert from either.</p>
+    <p>Pick your box, add your vials and any pens, then choose a layout. The page lays out an insert that drops into the box, either sizing a new box around your vials or filling a box you already have. The numbers follow the same rules as the insert generator file, so you get the same insert from either.</p>
   </header>
 
   <section class="panel setup" aria-label="Your box">
@@ -183,27 +191,34 @@ pre { background: var(--paper); border: 1px solid var(--rule); border-radius: 4p
       <label class="small" for="vh" style="font-size:13px">Tallest vial, cap on (mm) <input type="number" id="vh" step="0.5" min="10"></label>
       <label class="small" for="ld" style="font-size:13px">Lid inside depth (mm) <input type="number" id="ld" step="1" min="0"></label>
 
-      <h2>Pens</h2>
+      <h2>Pens (optional)</h2>
+      <p class="note">For injector pens. Leave this at 0 if you only store vials. All the pens go in one block of slots, lying flat side by side, either beside the vials or above them, whichever makes the better box. The drawing shows them in tan.</p>
       <div class="stepper">
         <button type="button" class="step" data-pstep="-1">&minus;1</button>
         <input type="number" id="pcount" min="0" max="20" step="1" aria-label="How many pens">
         <button type="button" class="step" data-pstep="1">+1</button>
-        <span class="small" style="font-size:13px;color:var(--muted)">pens, lying flat side by side</span>
+        <span class="small" style="font-size:13px;color:var(--muted)">pens</span>
       </div>
-      <div class="adv">
-        <label for="plen">Longest pen (mm)<input type="number" id="plen" step="1" min="20"></label>
-        <label for="pdia">Thickest part (mm)<input type="number" id="pdia" step="0.5" min="5"></label>
-        <label for="pcl">Room around each pen (mm)<input type="number" id="pcl" step="0.1" min="0"></label>
-        <label for="pdep">Pen sticks up above the top (mm)<input type="number" id="pdep" step="0.5" min="0" max="10"></label>
+      <p class="hint" id="pennote" aria-live="polite"></p>
+      <div class="pendetail" id="pendetail">
+        <div class="adv">
+          <label for="plen">Longest pen (mm)<input type="number" id="plen" step="1" min="20"><span class="hint">Tip to tip, with the cap on.</span></label>
+          <label for="pdia">Thickest part (mm)<input type="number" id="pdia" step="0.5" min="5"><span class="hint">Across the widest point.</span></label>
+          <label for="pcl">Room around each pen (mm)<input type="number" id="pcl" step="0.1" min="0"><span class="hint">Added to the slot's length and width.</span></label>
+          <label for="pdep">Pen sticks up above the top (mm)<input type="number" id="pdep" step="0.5" min="0" max="10"><span class="hint">The slot is this much shallower than the pen, so you can grab it.</span></label>
+        </div>
+        <label class="small"><input type="checkbox" id="pgroove"> Finger groove across the pens</label>
+        <p class="hint">A 24 mm cut across the middle of the slots so a finger fits under each pen. Needs 2 or more pens.</p>
+        <div class="adv">
+          <label for="pshift" style="grid-column:1/-1">Slide the pens to
+            <select id="pshift"><option value="start">The left or bottom end</option><option value="center">The middle</option><option value="end">The right or top end</option></select>
+            <span class="hint" id="pshiftnote"></span></label>
+        </div>
+        <p class="note">A V4 Plastique is about 179 mm and most others about 172, so one 179 mm slot holds either.</p>
       </div>
-      <label class="small"><input type="checkbox" id="pgroove"> Finger groove across the pens</label>
-      <div class="adv">
-        <label for="pshift">Pens sit
-          <select id="pshift"><option value="start">Left (or bottom)</option><option value="center">Centered</option><option value="end">Right (or top)</option></select></label>
-      </div>
-      <p class="note">A V4 Plastique is about 179 mm and most others about 172, so one 179 mm slot holds either.</p>
 
       <h2>Layout</h2>
+      <p class="note">How the vial pockets are arranged. The page tries the arrangements for you and keeps the one closest to your box shape that still fits.</p>
       <div class="row newonly">
         <span class="small" style="font-size:13px;color:var(--muted)">Box shape</span>
         <div class="seg" role="group" aria-label="Box shape">
@@ -213,6 +228,7 @@ pre { background: var(--paper); border: 1px solid var(--rule); border-radius: 4p
           <button type="button" data-shape="2.4">Long</button>
         </div>
       </div>
+      <p class="hint newonly" id="shapenote" aria-live="polite"></p>
       <div class="row">
         <span class="small" style="font-size:13px;color:var(--muted)">Arrange</span>
         <div class="seg" role="group" aria-label="How pockets are arranged">
@@ -221,12 +237,23 @@ pre { background: var(--paper); border: 1px solid var(--rule); border-radius: 4p
           <button type="button" data-layout="grid">Rows per size</button>
         </div>
       </div>
-      <label class="small" for="gfill" style="font-size:13px">Dead space gets
-        <select id="gfill"><option value="largest">Spare pockets, biggest size</option><option value="most">Spare pockets, most of them</option><option value="bin">Open bins (rectangle cutouts)</option><option value="none">Leave it empty</option></select></label>
-      <p class="note" id="layoutnote"></p>
-      <label class="small" id="extrawrap" for="extra">Spare pockets allowed per size for a squarer block
-        <select id="extra"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></label>
-      <label class="small"><input type="checkbox" id="staggered"> Staggered rows (Rows per size only)</label>
+      <ul class="optlist" id="layoutlist">
+        <li data-for="blocks"><b>Neat blocks:</b> each size gets one full rectangle, so 6 vials sit 2 &times; 3. The tidiest look. A count that can't make a rectangle under 320 mm, like 53, gets a spare pocket or two (54 = 6 &times; 9).</li>
+        <li data-for="mixed"><b>Fill gaps:</b> smaller vials tuck in beside bigger ones and sizes can share a column. Usually the smallest box. The Rows setting on each vial is ignored.</li>
+        <li data-for="grid"><b>Rows per size:</b> each size gets its own block of rows. Pick Rows on a vial to set it, or leave it on Auto. The last column may have spare spots.</li>
+      </ul>
+      <div id="extrawrap">
+        <label class="small" for="extra">Extra spare pockets each size may use
+          <select id="extra"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></label>
+        <p class="hint">Lets a size round up to a fuller rectangle, like 7 vials as 2 &times; 4, when that makes a better box.</p>
+      </div>
+      <div id="stagwrap">
+        <label class="small"><input type="checkbox" id="staggered"> Staggered rows</label>
+        <p class="hint">Every other row shifts half a pocket so the rows nest closer together.</p>
+      </div>
+      <label class="small" for="gfill" style="font-size:13px">Leftover space gets
+        <select id="gfill"><option value="largest">Spare pockets, biggest size that fits</option><option value="most">Spare pockets, as many as fit</option><option value="bin">Open bins (rectangle cutouts)</option><option value="none">Nothing, left solid</option></select></label>
+      <p class="hint">Leftover space is room the vials and pens don't use, like the gap beside a shorter block. Spare pockets and bins show dashed in the drawing.</p>
 
       <details>
         <summary>Spacing and fit</summary>
@@ -980,12 +1007,25 @@ function cornerWarning(p) {
   });
 }
 
+// Says where the pens landed and what sliding them does. Text only; the plan is unchanged.
+function penNotes(p) {
+  const np = state.penCount || 0, pens = p && p.pens, hasVials = !!(p && p.zones.length);
+  $("pendetail").classList.toggle("off", np === 0);
+  $("pennote").textContent = np === 0 ? "No pens yet. The settings below count once you add one."
+    : !pens ? "" : !hasVials ? "Pens only so far. Add vials and the pens move beside or above them."
+    : pens.beside ? "In the drawing, the pens sit to the right of the vials." : "In the drawing, the pens sit above the vials.";
+  $("pshiftnote").textContent = pens && hasVials
+    ? (pens.beside ? "Your pens are beside the vials, so this slides them down or up. The vials go to the other end."
+      : "Your pens are above the vials, so this slides them left or right. The vials go to the other end.")
+    : "Pens above the vials slide left or right. Pens beside them slide down or up. The vials go to the other end.";
+}
 function update() {
   readInputs(); save();
   if (!["blocks", "mixed", "grid"].includes(state.layout)) state.layout = "blocks";
   $("staggered").disabled = state.layout !== "grid";
   $("extra").disabled = state.layout !== "blocks";
   $("extrawrap").hidden = state.layout !== "blocks";
+  $("stagwrap").hidden = state.layout !== "grid";
   $("bedcustom").hidden = state.bed !== "custom" || state.fit;
   // Each preset size can be added once; custom sizes can be added as often as you like.
   document.querySelectorAll("[data-add]").forEach(b => {
@@ -999,7 +1039,7 @@ function update() {
   document.querySelectorAll(".newonly").forEach(el => { el.hidden = !!state.fit; });
   $("fitl").closest("label").hidden = !state.fit; $("fitw").closest("label").hidden = !state.fit;
   $("modenote").textContent = state.fit
-    ? "Measure your box's flat floor inside, wall to wall. Your vials go in one corner and spare pockets fill the rest of the box (change that under Dead space gets)."
+    ? "Measure your box's flat floor inside, wall to wall. Your vials go in one corner and spare pockets fill the rest of the box (change that under Leftover space gets)."
     : `The page works out the smallest inside size for your vials. You then make that box in the ${bname} generator.`;
   $("resulthead").textContent = state.fit ? "Insert for your box" : "Box you need";
   $("boxk").textContent = state.fit ? "Your box inside" : "Box inside";
@@ -1008,13 +1048,16 @@ function update() {
     (custom ? " You've changed the box settings from its usual ones, and the generator lines carry your values." : " If your box differs, change these under Spacing and fit.");
   state.vials.forEach((v, i) => { const r = $("rows" + i); if (r) r.disabled = state.layout === "mixed"; });
   document.querySelectorAll("[data-layout]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.layout === state.layout)));
-  $("layoutnote").textContent = {
-    blocks: "Each size gets one full rectangle, so 5 vials sit in one line and 6 sit 2 \u00d7 3. A count that would make a line over 320 mm, like 53, gets a spare pocket or two instead (54 = 6 \u00d7 9).",
-    mixed: "Smaller vials go into the room beside bigger ones for the smallest box. Sizes can share a column.",
-    grid: "Each size gets its own block of rows. The last column may have spare spots."
-  }[state.layout];
+  document.querySelectorAll("#layoutlist [data-for]").forEach(li => li.classList.toggle("on", li.dataset.for === state.layout));
+  $("shapenote").textContent = {
+    0: "Smallest: the least floor space, while avoiding very long, thin boxes.",
+    1: "Square: as close to square as the vials allow.",
+    1.6: "Balanced: about 1.6 times as long as it is wide.",
+    2.4: "Long: about 2.4 times as long as it is wide, for a slim box."
+  }[state.shape] || "";
   document.querySelectorAll("[data-shape]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.shape === state.shape)));
   const p = planInsert(state);
+  penNotes(p);
   if (!p) {
     $("boxdims").textContent = "\u2013"; $("insdims").textContent = "\u2013"; $("pockets").textContent = "0";
     $("spare").textContent = "Add some vials or pens"; $("insdepth").textContent = "\u2013"; $("fit").innerHTML = "";
