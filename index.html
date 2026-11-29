@@ -185,6 +185,7 @@ pre { background: var(--paper); border: 1px solid var(--rule); border-radius: 4p
         <button type="button" data-add="3ml">Add 3ml vial cutouts</button>
         <button type="button" data-add="5ml">Add 5ml vial cutouts</button>
         <button type="button" data-add="10ml">Add 10ml vial cutouts</button>
+        <button type="button" data-add="cart">Add pen cartridge cutouts</button>
         <button type="button" data-add="custom">Add custom size vial cutouts</button>
       </div>
       <p class="note">Diameters are typical sizes. Measure the widest part of your own vials with calipers and type it in.</p>
@@ -465,7 +466,10 @@ function finish(s, best, nz) {
   best.pocketBottom = s.pocketFloor + s.floorEdge;
   best.pocketDepth = Math.max(best.insH - best.pocketBottom, 0);
   // Inside depth the box needs: the tallest vial standing on its pocket floor, and never less than the insert.
-  best.boxDepth = Math.ceil(Math.max(best.insH, best.pocketBottom + (s.vialHeight ?? 57.4)) - 1e-9);
+  // The tallest thing standing in a pocket sets the depth: the tallest vial, or an item with its own height (pen cartridges are 68 mm).
+  const tallItem = s.vials.filter(v => v.count > 0 && v.diameter > 0 && v.height > 0).reduce((a, v) => (v.height > a.h ? { h: v.height, name: v.name } : a), { h: s.vialHeight ?? 57.4, name: "" });
+  best.tallest = tallItem.h; best.tallName = tallItem.name;
+  best.boxDepth = Math.ceil(Math.max(best.insH, best.pocketBottom + best.tallest) - 1e-9);
   // The lid takes the top of that depth; the base takes the rest, never less than the insert.
   best.lidDepth = Math.max(s.lidDepth ?? 22, 0);
   best.baseDepth = Math.max(Math.ceil(best.insH - 1e-9), best.boxDepth - best.lidDepth);
@@ -728,7 +732,7 @@ function scadLines(s, p) {
   lines.push(`box_mode = "${s.fit ? "fit" : "new"}"; fit_length = ${f(s.fitL ?? 190)}; fit_width = ${f(s.fitW ?? 113)};`);
   ["a", "b", "c", "d"].forEach((k, i) => {
     const v = used[i];
-    const size = v && PRE[v.diameter] ? PRE[v.diameter] : "custom";
+    const size = v && v.kind === "cart" && v.diameter === 12 ? "cart" : v && PRE[v.diameter] ? PRE[v.diameter] : "custom";
     lines.push(`${k}_size = "${size}"; ${k}_custom_diameter = ${f(v ? v.diameter : 20)}; ${k}_count = ${v ? v.count : 0}; ${k}_rows = ${v ? v.rows : 0};`);
   });
   lines.push(
@@ -847,17 +851,17 @@ async function zipOne(name, bytes) {
 }
 /* ---- STL END ---- */
 
-const PRESETS = { "3ml": ["3 ml", 16.2], "5ml": ["5 ml", 22], "10ml": ["10 ml", 22.4], "custom": ["Other", 20] };
+const PRESETS = { "3ml": ["3 ml", 16.2], "5ml": ["5 ml", 22], "10ml": ["10 ml", 22.4], "cart": ["Pen cartridge", 12, 68], "custom": ["Other", 20] };
 const FILLS = ["--z1", "--z2", "--z3", "--z4", "--z5", "--z6"];
-// Each size keeps its own color: 3 ml blue, 5 ml orange, 10 ml green, custom sizes purple, pink, teal.
-const KIND_FILL = { "3ml": "--z1", "5ml": "--z2", "10ml": "--z3" };
+// Each size keeps its own color: 3 ml blue, 5 ml orange, 10 ml green, pen cartridges teal, custom sizes purple and pink.
+const KIND_FILL = { "3ml": "--z1", "5ml": "--z2", "10ml": "--z3", "cart": "--z6" };
 function rowFill(i) {
   const v = state.vials[i];
   if (!v) return FILLS[i % FILLS.length];
   const k = kindOf(v);
   if (KIND_FILL[k]) return KIND_FILL[k];
   const n = state.vials.slice(0, i).filter(u => !KIND_FILL[kindOf(u)]).length;
-  return ["--z4", "--z5", "--z6"][n % 3];
+  return ["--z4", "--z5"][n % 2];
 }
 // Zones skip rows with no vials or no diameter, so map a zone back to its row.
 function zoneFill(z) {
@@ -1074,7 +1078,7 @@ function update() {
   const minDepth = p.boxDepth;
   const bed = bedSize(state), out = boxOut(state, [p.boxL, p.boxW]), over = state.fit ? 0 : bedOver(state, [p.boxL, p.boxW]);
   const row = (k, v, sub) => `<div class="gen-row"><span class="gk">${k}</span><span class="gv">${v}</span>${sub ? `<span class="gs">${sub}</span>` : ""}</div>`;
-  const depthSub = `Your ${fmt(state.vialHeight ?? 57.4)} mm vial standing on ${fmt(p.pocketBottom)} mm of tray under it. The insert is ${fmt(p.insH)} mm tall${p.insH > state.insertHeight ? " so the pens sit deeper" : ""}.`;
+  const depthSub = `Your ${fmt(p.tallest)} mm ${p.tallName ? p.tallName.toLowerCase() : "vial"} standing on ${fmt(p.pocketBottom)} mm of tray under it. The insert is ${fmt(p.insH)} mm tall${p.insH > state.insertHeight ? " so the pens sit deeper" : ""}.`;
   if (state.fit) {
     $("genhead").textContent = "Fit check";
     $("gennote").textContent = p.fitOK ? `The insert fills your ${fmt(state.fitL)} \u00d7 ${fmt(state.fitW)} box, with the fit gap below on every side.` : "These vials don't fit your box yet. See the note below.";
@@ -1193,9 +1197,11 @@ document.addEventListener("click", e => {
   } else if (t.dataset.remove) {
     readInputs(); state.vials.splice(+t.dataset.remove, 1); renderVials(); update();
   } else if (t.dataset.add) {
-    readInputs(); const [name, d] = PRESETS[t.dataset.add];
+    readInputs(); const [name, d, h] = PRESETS[t.dataset.add];
     if (t.dataset.add !== "custom" && state.vials.some(v => kindOf(v) === t.dataset.add)) return;
-    state.vials.push({ name, diameter: d, count: 10, rows: 0, kind: t.dataset.add }); renderVials(); update();
+    const row = { name, diameter: d, count: 10, rows: 0, kind: t.dataset.add };
+    if (h) row.height = h;
+    state.vials.push(row); renderVials(); update();
   } else if (t.dataset.box) {
     pickBox(t.dataset.box);
   } else if (t.dataset.mode) {
