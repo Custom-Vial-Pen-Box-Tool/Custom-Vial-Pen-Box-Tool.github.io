@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Vial Box Sizer</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -144,7 +144,7 @@ pre { background: var(--paper); border: 1px solid var(--rule); border-radius: 4p
       <div class="boxcard" data-card="robust">
         <button type="button" class="pick" data-box="robust" aria-pressed="false">
           <span class="bt"><span class="dot" aria-hidden="true"></span>Parametric Robust Box</span>
-          <span class="bs">"Caja paramétrica 2.0". 28 mm inside corners, 7 mm walls. Walls add 14 mm to the length, walls, hinges and latches 29 mm to the width.</span>
+          <span class="bs">"Caja param&eacute;trica 2.0". 28 mm inside corners, 7 mm walls. Walls add 14 mm to the length, walls, hinges and latches 29 mm to the width.</span>
         </button>
         <div class="links"><a href="https://makerworld.com/en/makerlab/parametricModelMaker?designId=2460629&amp;from=model_page&amp;isFusion=true&amp;modelName=Caja+parametrica+2.0.f3d&amp;unikey=3e16790a-a065-46b6-85fc-13d8fba0d260" target="_blank" rel="noopener">Open its box generator</a><a href="https://makerworld.com/en/models/2460629-parametric-robust-box" target="_blank" rel="noopener">Model page</a></div>
       </div>
@@ -166,7 +166,7 @@ pre { background: var(--paper); border: 1px solid var(--rule); border-radius: 4p
     <section class="panel" aria-label="Vials">
       <h2 class="newonly">Printer bed</h2>
       <label class="small newonly" for="bed" style="font-size:13px">The whole box, hinges and latches included, has to fit on it
-        <select id="bed"><option value="256">256 × 256 (Bambu X2D, X1, P1, A1)</option><option value="h2c">305 × 320 (Bambu H2C)</option><option value="180">180 × 180 (Bambu A1 mini)</option><option value="custom">Custom size</option><option value="none">No limit</option></select></label>
+        <select id="bed"><option value="256">256 &times; 256 (Bambu X2D, X1, P1, A1)</option><option value="h2c">305 &times; 320 (Bambu H2C)</option><option value="180">180 &times; 180 (Bambu A1 mini)</option><option value="custom">Custom size</option><option value="none">No limit</option></select></label>
       <div class="row" id="bedcustom" hidden>
         <label class="small" for="bedx">Bed width <input type="number" id="bedx" step="1" min="50" style="width:5em"> mm</label>
         <label class="small" for="bedy">depth <input type="number" id="bedy" step="1" min="50" style="width:5em"> mm</label>
@@ -185,7 +185,7 @@ pre { background: var(--paper); border: 1px solid var(--rule); border-radius: 4p
 
       <h2>Pens</h2>
       <div class="stepper">
-        <button type="button" class="step" data-pstep="-1">?1</button>
+        <button type="button" class="step" data-pstep="-1">&minus;1</button>
         <input type="number" id="pcount" min="0" max="20" step="1" aria-label="How many pens">
         <button type="button" class="step" data-pstep="1">+1</button>
         <span class="small" style="font-size:13px;color:var(--muted)">pens, lying flat side by side</span>
@@ -247,9 +247,9 @@ pre { background: var(--paper); border: 1px solid var(--rule); border-radius: 4p
     <section class="panel" aria-label="Result">
       <h2 id="resulthead">Box you need</h2>
       <div class="result-top">
-        <div class="stat"><div class="k" id="boxk">Box inside</div><div class="v" id="boxdims">?</div><div class="s">length × width, mm</div></div>
-        <div class="stat"><div class="k">Insert</div><div class="v" id="insdims">?</div><div class="s" id="insdepth">?</div></div>
-        <div class="stat"><div class="k">Pockets</div><div class="v" id="pockets">?</div><div class="s" id="spare">?</div></div>
+        <div class="stat"><div class="k" id="boxk">Box inside</div><div class="v" id="boxdims">&ndash;</div><div class="s">length &times; width, mm</div></div>
+        <div class="stat"><div class="k">Insert</div><div class="v" id="insdims">&ndash;</div><div class="s" id="insdepth">&ndash;</div></div>
+        <div class="stat"><div class="k">Pockets</div><div class="v" id="pockets">&ndash;</div><div class="s" id="spare">&ndash;</div></div>
       </div>
       <h2 id="genhead">Box generator settings</h2>
       <p class="note" id="gennote"></p>
@@ -872,12 +872,12 @@ function renderVials() {
       <div class="vial-head">
         <span class="swatch" style="background:var(${rowFill(i)})"></span>
         <input class="name" type="text" id="name${i}" value="${esc(v.name)}" aria-label="Vial name">
-        <label class="small" for="dia${i}">Ø <input type="number" id="dia${i}" step="0.1" min="5" value="${v.diameter}"> mm</label>
+        <label class="small" for="dia${i}">\u00d8 <input type="number" id="dia${i}" step="0.1" min="5" value="${v.diameter}"> mm</label>
         <button type="button" class="remove" data-remove="${i}" aria-label="Remove ${esc(v.name)}">Remove</button>
       </div>
       <div class="stepper">
-        <button type="button" class="step" data-step="-5" data-i="${i}">?5</button>
-        <button type="button" class="step" data-step="-1" data-i="${i}">?1</button>
+        <button type="button" class="step" data-step="-5" data-i="${i}">\u22125</button>
+        <button type="button" class="step" data-step="-1" data-i="${i}">\u22121</button>
         <input type="number" id="cnt${i}" min="0" step="1" value="${v.count}" aria-label="How many ${esc(v.name)} vials">
         <button type="button" class="step" data-step="1" data-i="${i}">+1</button>
         <button type="button" class="step" data-step="5" data-i="${i}">+5</button>
@@ -1009,21 +1009,21 @@ function update() {
   state.vials.forEach((v, i) => { const r = $("rows" + i); if (r) r.disabled = state.layout === "mixed"; });
   document.querySelectorAll("[data-layout]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.layout === state.layout)));
   $("layoutnote").textContent = {
-    blocks: "Each size gets one full rectangle, so 5 vials sit in one line and 6 sit 2 × 3. A count that would make a line over 320 mm, like 53, gets a spare pocket or two instead (54 = 6 × 9).",
+    blocks: "Each size gets one full rectangle, so 5 vials sit in one line and 6 sit 2 \u00d7 3. A count that would make a line over 320 mm, like 53, gets a spare pocket or two instead (54 = 6 \u00d7 9).",
     mixed: "Smaller vials go into the room beside bigger ones for the smallest box. Sizes can share a column.",
     grid: "Each size gets its own block of rows. The last column may have spare spots."
   }[state.layout];
   document.querySelectorAll("[data-shape]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.shape === state.shape)));
   const p = planInsert(state);
   if (!p) {
-    $("boxdims").textContent = "?"; $("insdims").textContent = "?"; $("pockets").textContent = "0";
-    $("spare").textContent = "Add some vials or pens"; $("insdepth").textContent = "?"; $("fit").innerHTML = "";
+    $("boxdims").textContent = "\u2013"; $("insdims").textContent = "\u2013"; $("pockets").textContent = "0";
+    $("spare").textContent = "Add some vials or pens"; $("insdepth").textContent = "\u2013"; $("fit").innerHTML = "";
     $("drawing").innerHTML = ""; $("zones").innerHTML = ""; $("scad").textContent = ""; $("warn").hidden = true; return;
   }
   const want = p.zones.reduce((a, z) => a + z.v.count, 0);
   const holds = p.zones.reduce((a, z) => a + z.holds, 0);
-  $("boxdims").textContent = state.fit ? `${fmt(state.fitL)} × ${fmt(state.fitW)}` : `${fmt(p.boxLr)} × ${fmt(p.boxWr)}`;
-  $("insdims").textContent = `${fmt(p.boxLr - 2 * state.fitClearance)} × ${fmt(p.boxWr - 2 * state.fitClearance)}`;
+  $("boxdims").textContent = state.fit ? `${fmt(state.fitL)} \u00d7 ${fmt(state.fitW)}` : `${fmt(p.boxLr)} \u00d7 ${fmt(p.boxWr)}`;
+  $("insdims").textContent = `${fmt(p.boxLr - 2 * state.fitClearance)} \u00d7 ${fmt(p.boxWr - 2 * state.fitClearance)}`;
   $("insdepth").textContent = `${fmt(p.insH)} mm tall, pockets ${fmt(p.pocketDepth)} mm deep`;
   const np = p.pens ? p.pens.count : 0, penTxt = np ? `${np} pen${np === 1 ? "" : "s"}` : "";
   $("pockets").textContent = np ? `${holds} + ${np}` : holds;
@@ -1034,17 +1034,17 @@ function update() {
   const depthSub = `Your ${fmt(state.vialHeight ?? 57.4)} mm vial standing on ${fmt(p.pocketBottom)} mm of tray under it. The insert is ${fmt(p.insH)} mm tall${p.insH > state.insertHeight ? " so the pens sit deeper" : ""}.`;
   if (state.fit) {
     $("genhead").textContent = "Fit check";
-    $("gennote").textContent = p.fitOK ? `The insert fills your ${fmt(state.fitL)} × ${fmt(state.fitW)} box, with the fit gap below on every side.` : "These vials don't fit your box yet. See the note below.";
-    $("fit").innerHTML = row("your box", `${fmt(state.fitL)} × ${fmt(state.fitW)}`, "Inside length × width.") +
-      row("vials need", `${fmt(Math.ceil(p.fd[0] - 1e-9))} × ${fmt(Math.ceil(p.fd[1] - 1e-9))}`, p.fitOK ? "The rest of the box gets spare pockets or bins." : "More than your box has.") +
-      row("insert", `${fmt(p.boxLr - 2 * state.fitClearance)} × ${fmt(p.boxWr - 2 * state.fitClearance)} × ${fmt(p.insH)}`) +
+    $("gennote").textContent = p.fitOK ? `The insert fills your ${fmt(state.fitL)} \u00d7 ${fmt(state.fitW)} box, with the fit gap below on every side.` : "These vials don't fit your box yet. See the note below.";
+    $("fit").innerHTML = row("your box", `${fmt(state.fitL)} \u00d7 ${fmt(state.fitW)}`, "Inside length \u00d7 width.") +
+      row("vials need", `${fmt(Math.ceil(p.fd[0] - 1e-9))} \u00d7 ${fmt(Math.ceil(p.fd[1] - 1e-9))}`, p.fitOK ? "The rest of the box gets spare pockets or bins." : "More than your box has.") +
+      row("insert", `${fmt(p.boxLr - 2 * state.fitClearance)} \u00d7 ${fmt(p.boxWr - 2 * state.fitClearance)} \u00d7 ${fmt(p.insH)}`) +
       row("inside depth", `${minDepth} or more`, `Base and lid together${state.box === "robust" ? "" : `, so a ${fmt(p.lidDepth)} mm lid needs a ${fmt(p.baseDepth)} mm base`}. ${depthSub}`);
   } else if (state.box === "robust") {
     $("genhead").textContent = "Box generator settings";
     $("gennote").textContent = "Make a Parametric Robust Box with this inside size. Its walls are 7 mm, so if its generator asks for the outside size, use the outside body size.";
     $("fit").innerHTML = row("inside length", fmt(p.boxLr)) + row("inside width", fmt(p.boxWr)) +
-      row("outside body", `${fmt(p.boxLr + 14)} × ${fmt(p.boxWr + 14)}`, "The box itself, without hinges and latches.") +
-      row("box outside", `about ${fmt(out[0])} × ${fmt(out[1])}`, `With hinges and latches. ${bed[0] > 0 ? (over > 0 ? `Too big for the ${fmt(bed[0])} × ${fmt(bed[1])} bed.` : `Fits the ${fmt(bed[0])} × ${fmt(bed[1])} bed.`) : ""}`) +
+      row("outside body", `${fmt(p.boxLr + 14)} \u00d7 ${fmt(p.boxWr + 14)}`, "The box itself, without hinges and latches.") +
+      row("box outside", `about ${fmt(out[0])} \u00d7 ${fmt(out[1])}`, `With hinges and latches. ${bed[0] > 0 ? (over > 0 ? `Too big for the ${fmt(bed[0])} \u00d7 ${fmt(bed[1])} bed.` : `Fits the ${fmt(bed[0])} \u00d7 ${fmt(bed[1])} bed.`) : ""}`) +
       row("inside depth", `${minDepth} or more`, depthSub);
   } else {
     $("genhead").textContent = "Box generator settings";
@@ -1052,20 +1052,20 @@ function update() {
     $("fit").innerHTML = `
     <div class="gen-row"><span class="gk">inner length</span><span class="gv">${fmt(p.boxLr)}</span></div>
     <div class="gen-row"><span class="gk">inner width</span><span class="gv">${fmt(p.boxWr)}</span></div>
-    <div class="gen-row"><span class="gk">box outside</span><span class="gv">about ${fmt(out[0])} × ${fmt(out[1])}</span><span class="gs">With hinges and latches. ${bed[0] > 0 ? (over > 0 ? `Too big for the ${fmt(bed[0])} × ${fmt(bed[1])} bed.` : `Fits the ${fmt(bed[0])} × ${fmt(bed[1])} bed.`) : "No bed limit set."}</span></div>
+    <div class="gen-row"><span class="gk">box outside</span><span class="gv">about ${fmt(out[0])} \u00d7 ${fmt(out[1])}</span><span class="gs">With hinges and latches. ${bed[0] > 0 ? (over > 0 ? `Too big for the ${fmt(bed[0])} \u00d7 ${fmt(bed[1])} bed.` : `Fits the ${fmt(bed[0])} \u00d7 ${fmt(bed[1])} bed.`) : "No bed limit set."}</span></div>
     <div class="gen-row"><span class="gk">base depth</span><span class="gv">${fmt(p.baseDepth)}</span><span class="gs">With the lid, ${fmt(p.baseDepth + p.lidDepth)} mm inside. ${depthSub}</span></div>
     <div class="gen-row"><span class="gk">lid inside depth</span><span class="gv">${fmt(p.lidDepth)}</span><span class="gs">The generator's default. Change it under your vial list and the base depth follows.</span></div>`;
   }
   const w = $("warn");
   const msgs = [];
-  if (state.fit && !p.fitOK) msgs.push(`These vials need about ${fmt(Math.ceil(p.fd[0] - 1e-9))} × ${fmt(Math.ceil(p.fd[1] - 1e-9))} inside, and your box is ${fmt(state.fitL)} × ${fmt(state.fitW)}. Try Fill gaps, more spare pockets per size, or fewer vials.`);
-  if (over > 0) msgs.push(`This box is too big for a ${fmt(bed[0])} × ${fmt(bed[1])} bed at about ${fmt(out[0])} × ${fmt(out[1])} outside. Try Fill gaps, another box shape, or fewer vials.`);
+  if (state.fit && !p.fitOK) msgs.push(`These vials need about ${fmt(Math.ceil(p.fd[0] - 1e-9))} \u00d7 ${fmt(Math.ceil(p.fd[1] - 1e-9))} inside, and your box is ${fmt(state.fitL)} \u00d7 ${fmt(state.fitW)}. Try Fill gaps, more spare pockets per size, or fewer vials.`);
+  if (over > 0) msgs.push(`This box is too big for a ${fmt(bed[0])} \u00d7 ${fmt(bed[1])} bed at about ${fmt(out[0])} \u00d7 ${fmt(out[1])} outside. Try Fill gaps, another box shape, or fewer vials.`);
   if (p.edge > p.edgeAsked + 1e-9) msgs.push(`The edge margin is ${fmt(p.edge)} mm instead of ${fmt(p.edgeAsked)}, so the pockets clear the box's ${fmt(state.cornerRadius)} mm rounded corners.`);
   if (p.bedExtra) msgs.push(`To fit ${state.fit ? "your box" : "the bed"}, Neat blocks allowed up to ${p.bedExtra} spare pocket${p.bedExtra === 1 ? "" : "s"} per size.`);
   if (cornerWarning(p)) msgs.push("A corner pocket comes close to the rounded box corner. Raise the edge margin under Spacing and fit.");
   w.textContent = msgs.join(" "); w.hidden = !msgs.length;
   $("drawing").innerHTML = drawing(p);
-  $("zones").innerHTML = p.zones.map((z, i) => `<tr><td><span class="swatch" style="display:inline-block;vertical-align:-2px;margin-right:6px;background:var(${zoneFill(i)})"></span>${esc(z.v.name)}</td><td class="n">${fmt(z.hole)} mm</td><td class="n">${p.auto ? "mixed" : `${z.cols} × ${z.rows}`}${z.gapSpare ? ` + ${z.gapSpare} spare` : ""}</td><td class="n">${z.holds}</td></tr>`).join("") + (p.pens ? `<tr><td><span class="swatch" style="display:inline-block;vertical-align:-2px;margin-right:6px;background:var(--pen)"></span>Pens</td><td class="n">${fmt(p.pens.PL)} × ${fmt(p.pens.PW)} mm</td><td class="n">${p.pens.along ? "along" : "across"}</td><td class="n">${p.pens.count}</td></tr>` : "") + ((p.bins || []).length ? `<tr><td><span class="swatch" style="display:inline-block;vertical-align:-2px;margin-right:6px;border:1px dashed var(--ink)"></span>Open bins</td><td class="n">${p.bins.map(b => `${fmt(b.l)} × ${fmt(b.w)}`).join(", ")} mm</td><td class="n">empty space</td><td class="n">${p.bins.length}</td></tr>` : "");
+  $("zones").innerHTML = p.zones.map((z, i) => `<tr><td><span class="swatch" style="display:inline-block;vertical-align:-2px;margin-right:6px;background:var(${zoneFill(i)})"></span>${esc(z.v.name)}</td><td class="n">${fmt(z.hole)} mm</td><td class="n">${p.auto ? "mixed" : `${z.cols} \u00d7 ${z.rows}`}${z.gapSpare ? ` + ${z.gapSpare} spare` : ""}</td><td class="n">${z.holds}</td></tr>`).join("") + (p.pens ? `<tr><td><span class="swatch" style="display:inline-block;vertical-align:-2px;margin-right:6px;background:var(--pen)"></span>Pens</td><td class="n">${fmt(p.pens.PL)} \u00d7 ${fmt(p.pens.PW)} mm</td><td class="n">${p.pens.along ? "along" : "across"}</td><td class="n">${p.pens.count}</td></tr>` : "") + ((p.bins || []).length ? `<tr><td><span class="swatch" style="display:inline-block;vertical-align:-2px;margin-right:6px;border:1px dashed var(--ink)"></span>Open bins</td><td class="n">${p.bins.map(b => `${fmt(b.l)} \u00d7 ${fmt(b.w)}`).join(", ")} mm</td><td class="n">empty space</td><td class="n">${p.bins.length}</td></tr>` : "");
   $("scad").textContent = scadLines(state, p);
   const many = state.vials.filter(v => v.count > 0 && v.diameter > 0).length > 4;
   if (many) { w.textContent = (w.hidden ? "" : w.textContent + " ") + "The generator file takes 4 vial sizes, so only the first 4 are in its lines."; w.hidden = false; }
@@ -1097,7 +1097,7 @@ async function makeStl() {
   readInputs();
   const p = planInsert(state);
   if (!p) { msg.textContent = "Add some vials or pens first."; return; }
-  btn.disabled = true; msg.textContent = "Building the insert?";
+  btn.disabled = true; msg.textContent = "Building the insert\u2026";
   let blob, name;
   try {
     const M = await loadManifold();
