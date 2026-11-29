@@ -1158,7 +1158,19 @@ async function makeStl() {
     btn.disabled = false; return;
   }
   const dl = await downloadsApi();
-  if (!dl) { msg.textContent = "Saving files isn't available in this view. The generator file makes the same insert."; btn.disabled = false; return; }
+  if (!dl) {
+    try {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name + ".zip";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      msg.textContent = `Downloaded ${name}.zip with the STL inside.`;
+    } catch (e) {
+      msg.textContent = "Couldn't save the file in this browser. The generator file makes the same insert.";
+    }
+    btn.disabled = false; return;
+  }
   try {
     await dl.save({ filename: name + ".zip", data: blob });
     msg.textContent = `Saved ${name}.zip with the STL inside.`;
@@ -1168,7 +1180,6 @@ async function makeStl() {
   }
   btn.disabled = false;
 }
-downloadsApi().then(d => { if (!d) $("stlmsg").textContent = "Downloads may not work in this view."; });
 
 function fillAdvanced() {
   $("vc").value = state.vialClearance; $("mw").value = state.minWall; $("em").value = state.edgeMargin; $("fc").value = state.fitClearance;
