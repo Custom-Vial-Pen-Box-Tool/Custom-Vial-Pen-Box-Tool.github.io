@@ -751,7 +751,7 @@ function scadLines(s, p) {
     `fit_clearance = ${f(s.fitClearance)};`,
     `insert_height = ${f(s.insertHeight)}; tallest_vial = ${f(s.vialHeight ?? 57.4)}; lid_depth = ${f(s.lidDepth ?? 22)};`,
     `pen_count = ${s.penCount || 0}; pen_length = ${f(s.penLength)}; pen_diameter = ${f(s.penDiameter)}; pen_clearance = ${f(s.penClearance)}; pen_sticks_up = ${f(Math.max(s.penUp ?? 2, 0))}; pen_finger_groove = ${!!s.penGroove};`,
-    `pen_shift = "${s.penShift || "end"}"; gap_fill = "${s.gapFill || "largest"}";`,
+    `pen_shift = "${s.penShift || "center"}"; gap_fill = "${s.gapFill || "largest"}";`,
     `pocket_floor = ${f(s.pocketFloor)};`,
     `floor_chamfer = ${f(s.floorEdge)};`,
     `box_corner_radius = ${f(s.cornerRadius)};`);
@@ -880,7 +880,7 @@ const state = {
   vialClearance: 0.6, minWall: 1.6, edgeMargin: 2, fitClearance: 0.4,
   insertHeight: 30.6, vialHeight: 57.4, lidDepth: 22, pocketFloor: 1.6, floorEdge: 4, cornerRadius: 10,
   penCount: 0, penLength: 179, penDiameter: 22, penClearance: 1, penUp: 2, penGroove: true,
-  penShift: "end", gapFill: "largest",
+  penShift: "center", gapFill: "largest",
   bed: "256", bedX: 220, bedY: 220, outL: 14, outW: 35,
   box: "rugged", fit: false, fitL: 190, fitW: 113
 };
@@ -895,10 +895,12 @@ try {
     if (!(saved.defaults >= 5)) {
       saved.vials.forEach(v => { if (v.kind === "cart" && v.height === 68) v.height = 65; });
     }
+    // Pens now slide to the middle by default; a saved "end" was the old default.
+    if (!(saved.defaults >= 7) && saved.penShift === "end") saved.penShift = "center";
     Object.assign(state, saved);
   }
 } catch (e) {}
-state.defaults = 6;
+state.defaults = 7;
 const save = () => { try { localStorage.setItem("vialBoxSizer", JSON.stringify(state)); } catch (e) {} };
 
 const $ = id => document.getElementById(id);
@@ -945,7 +947,7 @@ function readInputs() {
   state.penCount = Math.min(Math.max(parseInt($("pcount").value, 10) || 0, 0), 20);
   num("plen", "penLength"); num("pdia", "penDiameter"); num("pcl", "penClearance"); num("pdep", "penUp");
   state.penGroove = $("pgroove").checked;
-  state.penShift = $("pshift").value || "end"; state.gapFill = $("gfill").value || "largest";
+  state.penShift = $("pshift").value || "center"; state.gapFill = $("gfill").value || "largest";
   state.bed = $("bed").value || "256"; num("bedx", "bedX"); num("bedy", "bedY"); num("ol", "outL"); num("ow", "outW");
   num("fitl", "fitL"); num("fitw", "fitW");
   if (!BOXES[state.box]) state.box = "rugged";
@@ -1196,7 +1198,7 @@ function fillAdvanced() {
   $("extra").value = String(state.extraPockets || 0);
   $("pcount").value = state.penCount || 0; $("plen").value = state.penLength; $("pdia").value = state.penDiameter;
   $("pcl").value = state.penClearance; $("pdep").value = state.penUp ?? 2; $("pgroove").checked = !!state.penGroove;
-  $("pshift").value = state.penShift || "end"; $("gfill").value = state.gapFill || "largest";
+  $("pshift").value = state.penShift || "center"; $("gfill").value = state.gapFill || "largest";
   $("bed").value = state.bed || "256"; $("bedx").value = state.bedX ?? 220; $("bedy").value = state.bedY ?? 220;
   $("ol").value = state.outL ?? 14; $("ow").value = state.outW ?? 35;
   $("fitl").value = state.fitL ?? 190; $("fitw").value = state.fitW ?? 113;
