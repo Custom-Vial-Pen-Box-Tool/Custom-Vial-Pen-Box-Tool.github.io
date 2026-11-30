@@ -189,7 +189,7 @@ pre { background: var(--paper); border: 1px solid var(--rule); border-radius: 4p
         <button type="button" data-add="custom">Add custom size vial cutouts</button>
       </div>
       <p class="note">Diameters are typical sizes. Measure the widest part of your own vials with calipers and type it in.</p>
-      <label class="small" for="vh" style="font-size:13px">Tallest vial, cap on (mm) <input type="number" id="vh" step="0.5" min="10"></label>
+      <label class="small" for="vh" style="font-size:13px">Height of 5 ml or custom vials, cap on (mm) <input type="number" id="vh" step="0.5" min="10"></label>
       <label class="small" for="ld" style="font-size:13px">Lid inside depth (mm) <input type="number" id="ld" step="1" min="0"></label>
 
       <h2>Pens (optional)</h2>
@@ -465,9 +465,12 @@ function finish(s, best, nz) {
   best.insH = insertHeightFor(s);
   best.pocketBottom = s.pocketFloor + s.floorEdge;
   best.pocketDepth = Math.max(best.insH - best.pocketBottom, 0);
-  // Inside depth the box needs: the tallest vial standing on its pocket floor, and never less than the insert.
-  // The tallest thing standing in a pocket sets the depth: the tallest vial, or an item with its own height (pen cartridges are 65 mm).
-  const tallItem = s.vials.filter(v => v.count > 0 && v.diameter > 0 && v.height > 0).reduce((a, v) => (v.height > a.h ? { h: v.height, name: v.name } : a), { h: s.vialHeight ?? 57.4, name: "" });
+  // Inside depth the box needs: the tallest item standing on its pocket floor, and never less than the insert.
+  // The tallest item you've added sets the depth: 3 ml vials are 38.5 mm, 10 ml 57.4 and pen cartridges 65, cap on.
+  // 5 ml and custom sizes use the height typed in for them. Sizes match the .scad's (a 3 ml with another diameter counts as custom).
+  const itemH = v => v.kind === "cart" && v.diameter === 12 ? 65 : v.diameter === 16.2 ? 38.5 : v.diameter === 22.4 ? 57.4 : (s.vialHeight ?? 57.4);
+  const tallItem = s.vials.filter(v => v.count > 0 && v.diameter > 0).reduce((a, v) => (itemH(v) > a.h ? { h: itemH(v), name: v.name } : a), { h: 0, name: "" });
+  if (!tallItem.h) tallItem.h = s.vialHeight ?? 57.4;
   best.tallest = tallItem.h; best.tallName = tallItem.name;
   best.boxDepth = Math.ceil(Math.max(best.insH, best.pocketBottom + best.tallest) - 1e-9);
   // The lid takes the top of that depth; the base takes the rest, never less than the insert.
@@ -1083,7 +1086,7 @@ function update() {
   const minDepth = p.boxDepth;
   const bed = bedSize(state), out = boxOut(state, [p.boxL, p.boxW]), over = state.fit ? 0 : bedOver(state, [p.boxL, p.boxW]);
   const row = (k, v, sub) => `<div class="gen-row"><span class="gk">${k}</span><span class="gv">${v}</span>${sub ? `<span class="gs">${sub}</span>` : ""}</div>`;
-  const depthSub = `Your ${fmt(p.tallest)} mm ${p.tallName ? p.tallName.toLowerCase() : "vial"} standing on ${fmt(p.pocketBottom)} mm of tray under it. The insert is ${fmt(p.insH)} mm tall${p.insH > state.insertHeight ? " so the pens sit deeper" : ""}.`;
+  const depthSub = `Your ${fmt(p.tallest)} mm ${p.tallName ? (/vial|cartridge/i.test(p.tallName) ? p.tallName.toLowerCase() : p.tallName.toLowerCase() + " vial") : "vial"} standing on ${fmt(p.pocketBottom)} mm of tray under it. The insert is ${fmt(p.insH)} mm tall${p.insH > state.insertHeight ? " so the pens sit deeper" : ""}.`;
   if (state.fit) {
     $("genhead").textContent = "Fit check";
     $("gennote").textContent = p.fitOK ? `The insert fills your ${fmt(state.fitL)} \u00d7 ${fmt(state.fitW)} box, with the fit gap below on every side.` : "These vials don't fit your box yet. See the note below.";
