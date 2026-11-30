@@ -875,7 +875,7 @@ const state = {
   ],
   shape: 1.6, staggered: false, layout: "blocks", extraPockets: 0,
   vialClearance: 0.6, minWall: 1.6, edgeMargin: 2, fitClearance: 0.4,
-  insertHeight: 25, vialHeight: 57.4, lidDepth: 22, pocketFloor: 1.6, floorEdge: 4, cornerRadius: 10,
+  insertHeight: 30.6, vialHeight: 57.4, lidDepth: 22, pocketFloor: 1.6, floorEdge: 4, cornerRadius: 10,
   penCount: 0, penLength: 179, penDiameter: 22, penClearance: 1, penUp: 2, penGroove: true,
   penShift: "end", gapFill: "largest",
   bed: "256", bedX: 220, bedY: 220, outL: 14, outW: 35,
@@ -887,15 +887,15 @@ try {
   if (saved && Array.isArray(saved.vials)) {
     // The default insert height went from 22 to 28 mm; a saved 22 was the old default, so it moves up too.
     if (!(saved.defaults >= 2) && saved.insertHeight === 22) saved.insertHeight = 28;
-    // Then from 28 to 25 mm, and pen cartridges were measured at 65 mm, not 68.
+    // Then from 28 to 30.6 mm (25 mm deep pockets on the 5.6 mm floor), and pen cartridges were measured at 65 mm, not 68.
+    if (!(saved.defaults >= 6) && (saved.insertHeight === 28 || saved.insertHeight === 25)) saved.insertHeight = 30.6;
     if (!(saved.defaults >= 5)) {
-      if (saved.insertHeight === 28) saved.insertHeight = 25;
       saved.vials.forEach(v => { if (v.kind === "cart" && v.height === 68) v.height = 65; });
     }
     Object.assign(state, saved);
   }
 } catch (e) {}
-state.defaults = 5;
+state.defaults = 6;
 const save = () => { try { localStorage.setItem("vialBoxSizer", JSON.stringify(state)); } catch (e) {} };
 
 const $ = id => document.getElementById(id);
