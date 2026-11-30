@@ -523,19 +523,49 @@ function deadSpace(s, best, nz, vd, fd) {
   if (best.blocks && nz > 0) {
     // Room that gets no spare pocket or bin is shared out: a smaller block sits centred in its
     // group's length, and a shorter group sits centred across the box.
-    best.gyo = best.groups.map(g => { const ly = WV - g.wid - w; return ly > 0 && rfill([0, 0, g.len, ly]) ? 0 : (WV - g.wid) / 2; });
-    best.bxo = best.zones.map((z, i) => { const gl = best.groups[best.pp[i]].len, lx = gl - z.blen - w; return lx > 0 && rfill([0, 0, lx, z.bwid]) ? 0 : (gl - z.blen) / 2; });
+    // Spare pockets the same size as the block beside them join that block: they keep its spacing
+    // and the block, spares and all, sits centred.
+    const topz = gi => { let t = -1; best.pp.forEach((pg, i) => { if (pg === gi) t = i; }); return t; };
+    const gjoin = best.groups.map((g, gi) => {
+      const ly = WV - g.wid - w, t = topz(gi);
+      if (!(ly > 0) || t < 0) return 0;
+      const f = rfill([0, 0, g.len, ly]);
+      return f && !f.bin && f.k === t && Math.abs(best.zones[t].blen - g.len) < 1e-6 ? gfit(ly, H[t]) : 0;
+    });
+    const bjoin = best.zones.map((z, i) => {
+      const lx = best.groups[best.pp[i]].len - z.blen - w;
+      if (!(lx > 0)) return 0;
+      const f = rfill([0, 0, lx, z.bwid]);
+      return f && !f.bin && f.k === i ? gfit(lx, H[i]) : 0;
+    });
+    best.gyo = best.groups.map((g, gi) => {
+      const ly = WV - g.wid - w;
+      if (gjoin[gi]) return (WV - g.wid - gjoin[gi] * (H[topz(gi)] + w)) / 2;
+      return ly > 0 && rfill([0, 0, g.len, ly]) ? 0 : (WV - g.wid) / 2;
+    });
+    best.bxo = best.zones.map((z, i) => {
+      const gl = best.groups[best.pp[i]].len, lx = gl - z.blen - w;
+      if (bjoin[i]) return (gl - z.blen - bjoin[i] * (H[i] + w)) / 2;
+      return lx > 0 && rfill([0, 0, lx, z.bwid]) ? 0 : (gl - z.blen) / 2;
+    });
     const lu = best.groups.reduce((a, g) => a + g.len, 0) + w * (best.groups.length - 1);
     const gx = []; let x = 0;
     best.groups.forEach(g => { gx.push(x); x += g.len + w; });
     best.groups.forEach((g, i) => {
       const ly = WV - g.wid - w;
-      if (ly > 0) dead.push([v[0] - lu / 2 + gx[i] + g.len / 2, v[1] + (g.wid + w) / 2, g.len, ly]);
+      if (gjoin[i]) {
+        const span = gjoin[i] * (H[topz(i)] + w) - w;
+        dead.push([v[0] - lu / 2 + gx[i] + g.len / 2, v[1] - WV / 2 + best.gyo[i] + g.wid + w + span / 2, g.len, span]);
+      } else if (ly > 0) dead.push([v[0] - lu / 2 + gx[i] + g.len / 2, v[1] + (g.wid + w) / 2, g.len, ly]);
     });
     const by = best.groups.map(() => 0);
     best.zones.forEach((z, i) => {
       const g = best.pp[i], gl = best.groups[g].len, lx = gl - z.blen - w;
-      if (lx > 0) dead.push([v[0] - lu / 2 + gx[g] + z.blen + w + lx / 2, v[1] - WV / 2 + by[g] + best.gyo[g] + z.bwid / 2, lx, z.bwid]);
+      const yy = v[1] - WV / 2 + by[g] + best.gyo[g] + z.bwid / 2;
+      if (bjoin[i]) {
+        const span = bjoin[i] * (H[i] + w) - w;
+        dead.push([v[0] - lu / 2 + gx[g] + best.bxo[i] + z.blen + w + span / 2, yy, span, z.bwid]);
+      } else if (lx > 0) dead.push([v[0] - lu / 2 + gx[g] + z.blen + w + lx / 2, yy, lx, z.bwid]);
       by[g] += z.bwid + w;
     });
   }
