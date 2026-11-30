@@ -188,8 +188,7 @@ pre { background: var(--paper); border: 1px solid var(--rule); border-radius: 4p
         <button type="button" data-add="cart">Add pen cartridge cutouts</button>
         <button type="button" data-add="custom">Add custom size vial cutouts</button>
       </div>
-      <p class="note">Diameters are typical sizes. Measure the widest part of your own vials with calipers and type it in.</p>
-      <label class="small" for="vh" style="font-size:13px">Tallest vial, cap on (mm) <input type="number" id="vh" step="0.5" min="10"></label>
+      <p class="note">Diameters are typical sizes. Measure the widest part of your own vials with calipers and type it in. Height is with the cap on. Shorter vials sit on a raised step so every top lines up under the lid and nothing slides out when the box is upside down. Leave a height blank to match the tallest.</p>
       <label class="small" for="ld" style="font-size:13px">Lid inside depth (mm) <input type="number" id="ld" step="1" min="0"></label>
 
       <h2>Pens (optional)</h2>
@@ -466,9 +465,12 @@ function finish(s, best, nz) {
   best.pocketBottom = s.pocketFloor + s.floorEdge;
   best.pocketDepth = Math.max(best.insH - best.pocketBottom, 0);
   // Inside depth the box needs: the tallest vial standing on its pocket floor, and never less than the insert.
-  // The tallest thing standing in a pocket sets the depth: the tallest vial, or an item with its own height (pen cartridges are 68 mm).
-  const tallItem = s.vials.filter(v => v.count > 0 && v.diameter > 0 && v.height > 0).reduce((a, v) => (v.height > a.h ? { h: v.height, name: v.name } : a), { h: s.vialHeight ?? 57.4, name: "" });
-  best.tallest = tallItem.h; best.tallName = tallItem.name;
+  // Each size has its height with the cap on (none given = level with the tallest); with none at all, 57.4 mm.
+  const tallItem = best.zones.reduce((a, z) => (z.v.height > a.h ? { h: z.v.height, name: z.v.name } : a), { h: 0, name: "" });
+  best.tallest = tallItem.h > 0 ? tallItem.h : 57.4; best.tallName = tallItem.name;
+  // Shorter sizes stand on a raised step, so every vial top is level under the lid.
+  best.zones.forEach(z => { z.step = z.v.height > 0 ? best.tallest - z.v.height : 0; });
+  best.maxStep = Math.max(0, ...best.zones.map(z => z.step));
   best.boxDepth = Math.ceil(Math.max(best.insH, best.pocketBottom + best.tallest) - 1e-9);
   // The lid takes the top of that depth; the base takes the rest, never less than the insert.
   best.lidDepth = Math.max(s.lidDepth ?? 22, 0);
@@ -727,13 +729,15 @@ function vialPositions(s, p) {
 function scadLines(s, p) {
   const f = x => (+x.toFixed(2)).toString();
   const PRE = { 16.2: "3ml", 22: "5ml", 22.4: "10ml" };
+  // A blank height means level with the tallest, so write that out (the generator's 0 means the size's usual height).
+  const ht = v => (!v ? 0 : v.height > 0 ? f(v.height) : f(p && p.tallest ? p.tallest : 57.4));
   const used = s.vials.filter(v => v.count > 0 && v.diameter > 0);
   const lines = ["// From Vial Box Sizer"];
   lines.push(`box_mode = "${s.fit ? "fit" : "new"}"; fit_length = ${f(s.fitL ?? 190)}; fit_width = ${f(s.fitW ?? 113)};`);
   ["a", "b", "c", "d"].forEach((k, i) => {
     const v = used[i];
     const size = v && v.kind === "cart" && v.diameter === 12 ? "cart" : v && PRE[v.diameter] ? PRE[v.diameter] : "custom";
-    lines.push(`${k}_size = "${size}"; ${k}_custom_diameter = ${f(v ? v.diameter : 20)}; ${k}_count = ${v ? v.count : 0}; ${k}_rows = ${v ? v.rows : 0};`);
+    lines.push(`${k}_size = "${size}"; ${k}_custom_diameter = ${f(v ? v.diameter : 20)}; ${k}_count = ${v ? v.count : 0}; ${k}_height = ${ht(v)}; ${k}_rows = ${v ? v.rows : 0};`);
   });
   lines.push(
     `layout = "${s.layout || "blocks"}";`,
@@ -746,7 +750,7 @@ function scadLines(s, p) {
     `min_wall = ${f(s.minWall)};`,
     `edge_margin = ${f(s.edgeMargin)};`,
     `fit_clearance = ${f(s.fitClearance)};`,
-    `insert_height = ${f(s.insertHeight)}; tallest_vial = ${f(s.vialHeight ?? 57.4)}; lid_depth = ${f(s.lidDepth ?? 22)};`,
+    `insert_height = ${f(s.insertHeight)}; lid_depth = ${f(s.lidDepth ?? 22)};`,
     `pen_count = ${s.penCount || 0}; pen_length = ${f(s.penLength)}; pen_diameter = ${f(s.penDiameter)}; pen_clearance = ${f(s.penClearance)}; pen_sticks_up = ${f(Math.max(s.penUp ?? 2, 0))}; pen_finger_groove = ${!!s.penGroove};`,
     `pen_shift = "${s.penShift || "end"}"; gap_fill = "${s.gapFill || "largest"}";`,
     `pocket_floor = ${f(s.pocketFloor)};`,
@@ -778,27 +782,30 @@ function buildInsert(M, s, p) {
   const slab = (cs, z, h) => keep(keep(cs.extrude(h)).translate([0, 0, z]));
   const L = p.boxLr - 2 * s.fitClearance, W = p.boxWr - 2 * s.fitClearance;
   const R = Math.max(s.cornerRadius - s.fitClearance, 0.2), E = Math.max(s.floorEdge, 0);
-  const H = p.insH, zb = s.pocketFloor + E, ch = 0.8;
-  const body = E <= 0 ? slab(rrect(L, W, R), 0, H)
+  const H = p.insH, zb = s.pocketFloor + E, ch = 0.8, MS = p.maxStep || 0, TOP = H + MS;
+  let body = E <= 0 ? slab(rrect(L, W, R), 0, H)
     : keep(Manifold.hull([slab(rrect(L - 2 * E, W - 2 * E, Math.max(R - E, 0.2)), 0, EPS), slab(rrect(L, W, R), E, H - E)]));
-  const cuts = [];
+  const cuts = [], steps = [];
   pocketPositions(s, p).forEach(q => {
-    const r = q.hole / 2;
-    cuts.push(keep(keep(Manifold.cylinder(H - zb + 1, r, r, SEG)).translate([q.x, q.y, zb])));
-    cuts.push(keep(keep(Manifold.cylinder(ch + EPS, r, r + ch + 0.01, SEG)).translate([q.x, q.y, H - ch])));
+    const r = q.hole / 2, st = (p.zones[q.zone] || {}).step || 0;
+    // A shorter size's pocket sits on a raised step, a square around it with a full wall.
+    if (st > 0.01) { const b = q.hole + 2 * s.minWall; steps.push(slab(keep(CrossSection.square([b, b], true).translate([q.x, q.y])), H - EPS, st + EPS)); }
+    cuts.push(keep(keep(Manifold.cylinder(TOP - zb - st + 1, r, r, SEG)).translate([q.x, q.y, zb + st])));
+    cuts.push(keep(keep(Manifold.cylinder(ch + EPS, r, r + ch + 0.01, SEG)).translate([q.x, q.y, H + st - ch])));
   });
+  if (steps.length) body = keep(body.add(keep(keep(Manifold.union(steps)).intersect(slab(rrect(L, W, R), H - 1, MS + 2)))));
   // Pen slots: U-shaped, bottom rounded across the pen's width, a little shallower than the pen is thick.
   const PD = Math.min(Math.max(s.penDiameter - Math.max(s.penUp ?? 2, 0), 3), H - zb);
   penSlots(s, p).forEach(t => {
-    if (t.groove) { cuts.push(slab(keep(rrect(t.l, t.w, t.r).translate([t.x, t.y])), H - PD, PD + 1)); return; }
+    if (t.groove) { cuts.push(slab(keep(rrect(t.l, t.w, t.r).translate([t.x, t.y])), H - PD, PD + 1 + MS)); return; }
     const a = Math.min(t.l, t.w) / 2, b = Math.min(a, PD);
     const cyl = keep(keep(keep(keep(Manifold.cylinder(Math.max(t.l, t.w), a, a, SEG, true)).rotate(t.l >= t.w ? [0, 90, 0] : [90, 0, 0])).scale([1, 1, b / a])).translate([t.x, t.y, H - PD + b]));
     cuts.push(keep(Manifold.hull([cyl, slab(keep(rrect(t.l, t.w, 2).translate([t.x, t.y])), H - EPS, 1 + EPS)])));
     cuts.push(keep(Manifold.hull([
       slab(keep(rrect(t.l, t.w, 2).translate([t.x, t.y])), H - ch, EPS),
-      slab(keep(rrect(t.l + 2 * ch, t.w + 2 * ch, 2 + ch).translate([t.x, t.y])), H, 1)])));
+      slab(keep(rrect(t.l + 2 * ch, t.w + 2 * ch, 2 + ch).translate([t.x, t.y])), H, 1 + MS)])));
   });
-  (p.bins || []).forEach(b => cuts.push(slab(keep(rrect(b.l, b.w, b.r).translate([b.x, b.y])), zb, H - zb + 1)));
+  (p.bins || []).forEach(b => cuts.push(slab(keep(rrect(b.l, b.w, b.r).translate([b.x, b.y])), zb, TOP - zb + 1)));
   const out = cuts.length ? body.subtract(keep(Manifold.union(cuts))) : body;
   junk.forEach(x => { if (x !== out) x.delete(); });
   return out;
@@ -851,7 +858,7 @@ async function zipOne(name, bytes) {
 }
 /* ---- STL END ---- */
 
-const PRESETS = { "3ml": ["3 ml", 16.2], "5ml": ["5 ml", 22], "10ml": ["10 ml", 22.4], "cart": ["Pen cartridge", 12, 68], "custom": ["Other", 20] };
+const PRESETS = { "3ml": ["3 ml", 16.2, 38.5], "5ml": ["5 ml", 22], "10ml": ["10 ml", 22.4, 57.4], "cart": ["Pen cartridge", 12, 65], "custom": ["Other", 20] };
 const FILLS = ["--z1", "--z2", "--z3", "--z4", "--z5", "--z6"];
 // Each size keeps its own color: 3 ml blue, 5 ml orange, 10 ml green, pen cartridges teal, custom sizes purple and pink.
 const KIND_FILL = { "3ml": "--z1", "5ml": "--z2", "10ml": "--z3", "cart": "--z6" };
@@ -870,12 +877,12 @@ function zoneFill(z) {
 }
 const state = {
   vials: [
-    { name: "3 ml", diameter: 16.2, count: 20, rows: 0, kind: "3ml" },
-    { name: "10 ml", diameter: 22.4, count: 12, rows: 0, kind: "10ml" }
+    { name: "3 ml", diameter: 16.2, count: 20, rows: 0, kind: "3ml", height: 38.5 },
+    { name: "10 ml", diameter: 22.4, count: 12, rows: 0, kind: "10ml", height: 57.4 }
   ],
   shape: 1.6, staggered: false, layout: "blocks", extraPockets: 0,
   vialClearance: 0.6, minWall: 1.6, edgeMargin: 2, fitClearance: 0.4,
-  insertHeight: 28, vialHeight: 57.4, lidDepth: 22, pocketFloor: 1.6, floorEdge: 4, cornerRadius: 10,
+  insertHeight: 28, lidDepth: 22, pocketFloor: 1.6, floorEdge: 4, cornerRadius: 10,
   penCount: 0, penLength: 179, penDiameter: 22, penClearance: 1, penUp: 2, penGroove: true,
   penShift: "end", gapFill: "largest",
   bed: "256", bedX: 220, bedY: 220, outL: 14, outW: 35,
@@ -887,10 +894,19 @@ try {
   if (saved && Array.isArray(saved.vials)) {
     // The default insert height went from 22 to 28 mm; a saved 22 was the old default, so it moves up too.
     if (!(saved.defaults >= 2) && saved.insertHeight === 22) saved.insertHeight = 28;
+    // Each size now has its own height; rows saved before that get their size's usual height.
+    // Cartridges were 68 mm until measured at 65.
+    if (saved.defaults === 3) saved.vials.forEach(v => { if (v.kind === "cart" && v.height === 68) v.height = 65; });
+    if (!(saved.defaults >= 3)) saved.vials.forEach(v => {
+      if (v.height > 0) { if (v.kind === "cart" && v.height === 68) v.height = 65; return; }
+      const k = v.kind || Object.keys(PRESETS).find(k => k !== "custom" && PRESETS[k][0] === v.name);
+      if (k === "10ml") v.height = saved.vialHeight ?? 57.4; else if (k && PRESETS[k] && PRESETS[k][2]) v.height = PRESETS[k][2];
+    });
+    delete saved.vialHeight;
     Object.assign(state, saved);
   }
 } catch (e) {}
-state.defaults = 2;
+state.defaults = 4;
 const save = () => { try { localStorage.setItem("vialBoxSizer", JSON.stringify(state)); } catch (e) {} };
 
 const $ = id => document.getElementById(id);
@@ -904,6 +920,7 @@ function renderVials() {
         <span class="swatch" style="background:var(${rowFill(i)})"></span>
         <input class="name" type="text" id="name${i}" value="${esc(v.name)}" aria-label="Vial name">
         <label class="small" for="dia${i}">\u00d8 <input type="number" id="dia${i}" step="0.1" min="5" value="${v.diameter}"> mm</label>
+        <label class="small" for="ht${i}">Height <input type="number" id="ht${i}" step="0.5" min="0" value="${v.height > 0 ? v.height : ""}" placeholder="tallest"> mm</label>
         <button type="button" class="remove" data-remove="${i}" aria-label="Remove ${esc(v.name)}">Remove</button>
       </div>
       <div class="stepper">
@@ -928,10 +945,11 @@ function readInputs() {
     v.diameter = Math.max(parseFloat($("dia" + i).value) || 0, 0);
     v.count = Math.max(parseInt($("cnt" + i).value, 10) || 0, 0);
     v.rows = parseInt($("rows" + i).value, 10) || 0;
+    v.height = Math.max(parseFloat($("ht" + i).value) || 0, 0);
   });
   const num = (id, key) => { const x = parseFloat($(id).value); if (!isNaN(x) && x >= 0) state[key] = x; };
   num("vc", "vialClearance"); num("mw", "minWall"); num("em", "edgeMargin"); num("fc", "fitClearance");
-  num("ih", "insertHeight"); num("vh", "vialHeight"); num("ld", "lidDepth"); num("pf", "pocketFloor"); num("fe", "floorEdge"); num("cr", "cornerRadius");
+  num("ih", "insertHeight"); num("ld", "lidDepth"); num("pf", "pocketFloor"); num("fe", "floorEdge"); num("cr", "cornerRadius");
   state.staggered = $("staggered").checked;
   state.extraPockets = parseInt($("extra").value, 10) || 0;
   state.penCount = Math.min(Math.max(parseInt($("pcount").value, 10) || 0, 0), 20);
@@ -1112,7 +1130,7 @@ function update() {
   if (cornerWarning(p)) msgs.push("A corner pocket comes close to the rounded box corner. Raise the edge margin under Spacing and fit.");
   w.textContent = msgs.join(" "); w.hidden = !msgs.length;
   $("drawing").innerHTML = drawing(p);
-  $("zones").innerHTML = p.zones.map((z, i) => `<tr><td><span class="swatch" style="display:inline-block;vertical-align:-2px;margin-right:6px;background:var(${zoneFill(i)})"></span>${esc(z.v.name)}</td><td class="n">${fmt(z.hole)} mm</td><td class="n">${p.auto ? "mixed" : `${z.cols} \u00d7 ${z.rows}`}${z.gapSpare ? ` + ${z.gapSpare} spare` : ""}</td><td class="n">${z.holds}</td></tr>`).join("") + (p.pens ? `<tr><td><span class="swatch" style="display:inline-block;vertical-align:-2px;margin-right:6px;background:var(--pen)"></span>Pens</td><td class="n">${fmt(p.pens.PL)} \u00d7 ${fmt(p.pens.PW)} mm</td><td class="n">${p.pens.along ? "along" : "across"}</td><td class="n">${p.pens.count}</td></tr>` : "") + ((p.bins || []).length ? `<tr><td><span class="swatch" style="display:inline-block;vertical-align:-2px;margin-right:6px;border:1px dashed var(--ink)"></span>Open bins</td><td class="n">${p.bins.map(b => `${fmt(b.l)} \u00d7 ${fmt(b.w)}`).join(", ")} mm</td><td class="n">empty space</td><td class="n">${p.bins.length}</td></tr>` : "");
+  $("zones").innerHTML = p.zones.map((z, i) => `<tr><td><span class="swatch" style="display:inline-block;vertical-align:-2px;margin-right:6px;background:var(${zoneFill(i)})"></span>${esc(z.v.name)}${z.step > 0.01 ? `<span class="gs" style="display:block">raised ${fmt(Math.round(z.step * 10) / 10)} mm</span>` : ""}</td><td class="n">${fmt(z.hole)} mm</td><td class="n">${p.auto ? "mixed" : `${z.cols} \u00d7 ${z.rows}`}${z.gapSpare ? ` + ${z.gapSpare} spare` : ""}</td><td class="n">${z.holds}</td></tr>`).join("") + (p.pens ? `<tr><td><span class="swatch" style="display:inline-block;vertical-align:-2px;margin-right:6px;background:var(--pen)"></span>Pens</td><td class="n">${fmt(p.pens.PL)} \u00d7 ${fmt(p.pens.PW)} mm</td><td class="n">${p.pens.along ? "along" : "across"}</td><td class="n">${p.pens.count}</td></tr>` : "") + ((p.bins || []).length ? `<tr><td><span class="swatch" style="display:inline-block;vertical-align:-2px;margin-right:6px;border:1px dashed var(--ink)"></span>Open bins</td><td class="n">${p.bins.map(b => `${fmt(b.l)} \u00d7 ${fmt(b.w)}`).join(", ")} mm</td><td class="n">empty space</td><td class="n">${p.bins.length}</td></tr>` : "");
   $("scad").textContent = scadLines(state, p);
   const many = state.vials.filter(v => v.count > 0 && v.diameter > 0).length > 4;
   if (many) { w.textContent = (w.hidden ? "" : w.textContent + " ") + "The generator file takes 4 vial sizes, so only the first 4 are in its lines."; w.hidden = false; }
@@ -1183,7 +1201,7 @@ async function makeStl() {
 
 function fillAdvanced() {
   $("vc").value = state.vialClearance; $("mw").value = state.minWall; $("em").value = state.edgeMargin; $("fc").value = state.fitClearance;
-  $("ih").value = state.insertHeight; $("vh").value = state.vialHeight ?? 57.4; $("ld").value = state.lidDepth ?? 22; $("pf").value = state.pocketFloor; $("fe").value = state.floorEdge; $("cr").value = state.cornerRadius;
+  $("ih").value = state.insertHeight; $("ld").value = state.lidDepth ?? 22; $("pf").value = state.pocketFloor; $("fe").value = state.floorEdge; $("cr").value = state.cornerRadius;
   $("staggered").checked = state.staggered;
   $("extra").value = String(state.extraPockets || 0);
   $("pcount").value = state.penCount || 0; $("plen").value = state.penLength; $("pdia").value = state.penDiameter;
