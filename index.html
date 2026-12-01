@@ -443,13 +443,15 @@ function finish(s, best, nz) {
     if (nz > 0) best.vialC = beside ? [-LU / 2 + LV / 2, voff] : [voff, -WU / 2 + WV / 2];
     const c = nz === 0 ? [0, 0] : beside ? [LU / 2 - blk[0] / 2, poff] : [poff, WU / 2 - blk[1] / 2];
     best.pens = { count: P.NP, along, beside, blk, c, PL: P.PL, PW: P.PW, span: P.span };
-    // The gap the shorter of the two leaves.
-    const gpen = pext < vext, gext = gpen ? pext : vext, glen = full - gext - w;
+    // The shorter of the two leaves dead space beside it: one gap at the far end when
+    // pushed to one side, or a gap on each side when centred.
+    const gpen = pext < vext, gext = gpen ? pext : vext;
+    const glen = SG !== 0 ? full - gext - w : (full - gext) / 2 - w;
     const gthk = gpen ? blk[1 - ax] : (ax === 0 ? WV : LV);
-    if (nz > 0 && SG !== 0 && glen > 0) {
-      const mid = (gpen ? -SG : SG) * (gext + w) / 2, other = (gpen ? c : best.vialC)[1 - ax];
-      const gc = ax === 0 ? [mid, other] : [other, mid];
-      best.gapRect = { c: gc, pen: gpen, r: ax === 0 ? [gc[0], gc[1], glen, gthk] : [gc[0], gc[1], gthk, glen] };
+    if (nz > 0 && glen > 1e-9) {
+      const mids = SG !== 0 ? [(gpen ? -SG : SG) * (gext + w) / 2] : [-(full + gext + 2 * w) / 4, (full + gext + 2 * w) / 4];
+      const other = (gpen ? c : best.vialC)[1 - ax];
+      best.gapRects = mids.map(mid => ax === 0 ? [mid, other, glen, gthk] : [other, mid, gthk, glen]);
     }
   }
   // Fitting a box you have: when the layout fits, the insert takes the box's whole inside.
@@ -513,12 +515,12 @@ function deadSpace(s, best, nz, vd, fd) {
     const FS = [sx ? -dL / 2 : 0, sy ? -dW / 2 : 0], mv = a => { a[0] += FS[0]; a[1] += FS[1]; };
     best.vialC = [(best.vialC || [0, 0])[0] + FS[0], (best.vialC || [0, 0])[1] + FS[1]];
     if (best.pens) best.pens.c = [best.pens.c[0] + FS[0], best.pens.c[1] + FS[1]];
-    if (best.gapRect) { best.gapRect.c = [best.gapRect.c[0] + FS[0], best.gapRect.c[1] + FS[1]]; mv(best.gapRect.r); }
+    (best.gapRects || []).forEach(mv);
     if (sx) fitDead.push(rs);
     if (sy) fitDead.push(ts);
   }
   const v = best.vialC || [0, 0];
-  const dead = best.gapRect ? [best.gapRect.r] : [];
+  const dead = (best.gapRects || []).slice();
   best.bxo = []; best.gyo = [];
   if (best.blocks && nz > 0) {
     // Room that gets no spare pocket or bin is shared out: a smaller block sits centred in its
